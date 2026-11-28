@@ -75,6 +75,13 @@ export function CreateMemberDialog({
     setFormKey((key) => key + 1);
   }
 
+  // Whoever was prefilled is not the person being searched for, and leaving
+  // their data on screen is what made a document nobody holds look taken.
+  function handleNotFound() {
+    setPrefill(undefined);
+    setFormKey((key) => key + 1);
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
@@ -89,7 +96,10 @@ export function CreateMemberDialog({
           </p>
         ) : (
           <>
-            <DniSearchField onFound={handleFound} />
+            <DniSearchField
+              onFound={handleFound}
+              onNotFound={handleNotFound}
+            />
 
             <form onSubmit={handleSubmit} className="space-y-4" key={formKey}>
               <MemberFormFields defaults={prefill} />

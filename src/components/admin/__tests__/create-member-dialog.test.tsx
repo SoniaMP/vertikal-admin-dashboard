@@ -63,9 +63,9 @@ function renderDialog() {
   );
 }
 
-async function searchFoundMember() {
+async function searchDni(dni: string) {
   const search = screen.getByLabelText("Buscar un socio ya registrado");
-  fireEvent.change(search, { target: { value: "48328127K" } });
+  fireEvent.change(search, { target: { value: dni } });
   fireEvent.keyDown(search, { key: "Enter" });
 }
 
@@ -80,7 +80,7 @@ describe("CreateMemberDialog", () => {
   // form dead once the admin typed a different document.
   it("never blocks the submit, whoever the search found", async () => {
     renderDialog();
-    await searchFoundMember();
+    await searchDni("48328127K");
 
     await waitFor(() => expect(screen.getByDisplayValue("Sonia")).toBeTruthy());
     expect(screen.queryByText(/ya tiene una membresía/)).toBeNull();
@@ -95,7 +95,7 @@ describe("CreateMemberDialog", () => {
       error: "El DNI 48328127K ya tiene una membresía en la temporada 2026.",
     });
     renderDialog();
-    await searchFoundMember();
+    await searchDni("48328127K");
     await waitFor(() => expect(screen.getByDisplayValue("Sonia")).toBeTruthy());
 
     // Submitted on the form, not on the button: the handler reads the fields
@@ -107,6 +107,31 @@ describe("CreateMemberDialog", () => {
 
     await waitFor(() =>
       expect(screen.getByText(/El DNI 48328127K ya tiene/)).toBeTruthy(),
+    );
+  });
+
+  // The search used to answer a miss with nothing at all, which left the
+  // admin reading the previous person's data as proof the document was taken.
+  it("says so when the document belongs to nobody on record", async () => {
+    mockSearchByDni.mockResolvedValue(null);
+    renderDialog();
+    await searchDni("77665544D");
+
+    await waitFor(() =>
+      expect(screen.getByText(/No hay ningún socio con ese DNI/)).toBeTruthy(),
+    );
+  });
+
+  it("clears the member a previous search had prefilled", async () => {
+    renderDialog();
+    await searchDni("48328127K");
+    await waitFor(() => expect(screen.getByDisplayValue("Sonia")).toBeTruthy());
+
+    mockSearchByDni.mockResolvedValue(null);
+    await searchDni("77665544D");
+
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue("Sonia")).toBeNull(),
     );
   });
 
