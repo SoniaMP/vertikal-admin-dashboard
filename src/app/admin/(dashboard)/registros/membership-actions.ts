@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth, type ActionResult } from "@/lib/actions";
 import { personalDataSchema } from "@/validations/registration";
 import { readPersonalData } from "@/helpers/personal-data-form";
+import { membershipStatusForPayment } from "@/helpers/membership-status-for-payment";
 import type { MembershipStatus } from "@/types";
 
 const paymentStatusSchema = z.enum([
@@ -61,10 +62,14 @@ export async function updateMembership(
         // A waived membership is settled by definition: nobody is going to pay
         // it, so the payment status the admin left in the select is ignored
         // rather than parking the row in the pending queue for ever.
-        data: {
+        //
+        // The membership state follows the payment, the way it does when
+        // Stripe confirms one. Writing the payment alone left a membership
+        // that had been paid sitting at "Pend. pago".
+        data: buildPaymentData(
+          isPaymentExempt ? "COMPLETED" : paymentStatus,
           isPaymentExempt,
-          paymentStatus: isPaymentExempt ? "COMPLETED" : paymentStatus,
-        },
+        ),
       }),
     ]);
   } catch {
@@ -73,6 +78,17 @@ export async function updateMembership(
 
   revalidatePath("/admin");
   return { success: true };
+}
+
+/** The payment fields of an edit, plus the state that payment implies. */
+function buildPaymentData(paymentStatus: string, isPaymentExempt: boolean) {
+  const status = membershipStatusForPayment(paymentStatus);
+
+  return {
+    isPaymentExempt,
+    paymentStatus,
+    ...(status ? { status } : {}),
+  };
 }
 
 export async function updateMembershipStatus(

@@ -103,6 +103,41 @@ describe("updateMembership", () => {
     expect(membershipUpdateData()).toEqual({
       isPaymentExempt: false,
       paymentStatus: "PENDING",
+      status: "PENDING_PAYMENT",
+    });
+  });
+
+  // The edit used to write the payment alone, so a membership marked as paid
+  // by hand stayed "Pend. pago" for ever: in the pending queue, in the
+  // metrics, and with two pills contradicting each other in the list.
+  it("activates the membership when the payment is marked as settled", async () => {
+    const { updateMembership } = await import("../membership-actions");
+
+    await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData({ paymentStatus: "COMPLETED" }),
+    );
+
+    expect(membershipUpdateData()).toEqual({
+      isPaymentExempt: false,
+      paymentStatus: "COMPLETED",
+      status: "ACTIVE",
+    });
+  });
+
+  it("leaves the membership state alone on a failed payment", async () => {
+    const { updateMembership } = await import("../membership-actions");
+
+    await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData({ paymentStatus: "FAILED" }),
+    );
+
+    expect(membershipUpdateData()).toEqual({
+      isPaymentExempt: false,
+      paymentStatus: "FAILED",
     });
   });
 
@@ -118,6 +153,7 @@ describe("updateMembership", () => {
     expect(membershipUpdateData()).toEqual({
       isPaymentExempt: true,
       paymentStatus: "COMPLETED",
+      status: "ACTIVE",
     });
   });
 
