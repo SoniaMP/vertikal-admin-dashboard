@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { updateMembership } from "@/app/admin/(dashboard)/registros/membership-actions";
 import { MemberFormFields } from "./member-form-fields";
+import { PaymentExemptCheckbox } from "./payment-exempt-checkbox";
 
 export type MemberFormData = {
   id: string;
@@ -33,6 +34,7 @@ export type MemberFormData = {
   postalCode: string;
   province: string;
   paymentStatus: string;
+  isPaymentExempt: boolean;
 };
 
 type Props = {
@@ -84,6 +86,7 @@ export function MemberFormDialog({ open, onOpenChange, membership }: Props) {
               </SelectContent>
             </Select>
           </div>
+          <PaymentExemptCheckbox defaultChecked={membership.isPaymentExempt} />
           {state.error && (
             <p className="text-sm text-destructive">{state.error}</p>
           )}

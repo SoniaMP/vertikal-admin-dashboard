@@ -79,6 +79,12 @@ export function MembershipPaymentCard({ membership: m }: Props) {
           <span>Total</span>
           <span className="tabular-nums">{formatPrice(m.totalAmount)}</span>
         </div>
+        {m.isPaymentExempt && (
+          <p className="text-xs text-muted-foreground">
+            Exento de pago: el club no ha cobrado este importe y no suma a los
+            ingresos de la temporada.
+          </p>
+        )}
         <Separator />
         <DetailField
           label="Email de confirmación enviado"

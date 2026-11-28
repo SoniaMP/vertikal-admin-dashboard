@@ -62,8 +62,11 @@ export async function fetchSeasonMetrics(
         where: base,
         _count: true,
       }),
+      // Waived memberships keep the amount they were worth, so they have to
+      // be left out by hand: counting them would report money that never
+      // reached the club as income.
       prisma.membership.aggregate({
-        where: { ...base, paymentStatus: "COMPLETED" },
+        where: { ...base, paymentStatus: "COMPLETED", isPaymentExempt: false },
         _sum: { totalAmount: true },
       }),
       prisma.membership.count({

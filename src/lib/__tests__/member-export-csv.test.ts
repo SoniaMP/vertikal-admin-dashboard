@@ -24,6 +24,7 @@ function makeMembership(
     subtype: { name: "Escalada" },
     category: { name: "Adulto" },
     isFederated: true,
+    isPaymentExempt: false,
     totalAmount: 4500,
     status: "ACTIVE",
     paymentStatus: "COMPLETED",
@@ -82,6 +83,17 @@ describe("buildMemberExportCsv", () => {
     expect(sexOf("F")).toBe("Mujer");
     expect(sexOf("M")).toBe("Hombre");
     expect(sexOf("")).toBe("");
+  });
+
+  it("flags a waived membership while keeping its amount", () => {
+    const [header, row] = parse(
+      buildMemberExportCsv([
+        makeMembership({ isPaymentExempt: true, totalAmount: 3500 }),
+      ]),
+    );
+
+    expect(row[header.indexOf("Exento")]).toBe("Sí");
+    expect(row[header.indexOf("Total")]).toBe("35.00");
   });
 
   it("turns the total in cents into euros", () => {

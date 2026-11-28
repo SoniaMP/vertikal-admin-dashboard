@@ -35,6 +35,7 @@ export function MobileCard({ membership: m }: Props) {
           <StatusBadges
             paymentStatus={m.paymentStatus}
             membershipStatus={m.status}
+            isPaymentExempt={m.isPaymentExempt}
           />
           <FederationCell membership={m} />
         </div>
@@ -52,6 +53,7 @@ export function MobileCard({ membership: m }: Props) {
             id: m.id,
             status: m.status,
             paymentStatus: m.paymentStatus,
+            isPaymentExempt: m.isPaymentExempt,
           }}
         />
       </div>

@@ -8,6 +8,7 @@ function buildRow(overrides: Partial<MembershipRow>): MembershipRow {
     status: "ACTIVE",
     paymentStatus: "COMPLETED",
     isFederated: false,
+    isPaymentExempt: false,
     hasClubLicense: true,
     externalLicenseLabel: null,
     externalLicenseFileUrl: null,

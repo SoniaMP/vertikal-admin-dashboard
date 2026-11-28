@@ -43,19 +43,40 @@ function isRepeatedByPayment(
   );
 }
 
+/**
+ * What the payment pill reads. A waived membership is settled, so "Exento"
+ * replaces the payment state rather than sitting next to a redundant
+ * "Completado". Shared with the detail header so both say the same thing.
+ */
+export function paymentPill(
+  paymentStatus: string,
+  isPaymentExempt: boolean,
+): { label: string; tone: PillTone } {
+  if (isPaymentExempt) return { label: "Exento", tone: "neutral" };
+
+  return {
+    label: PAYMENT_LABELS[paymentStatus] ?? paymentStatus,
+    tone: PAYMENT_TONES[paymentStatus] ?? "neutral",
+  };
+}
+
 type Props = {
   paymentStatus: string;
   membershipStatus: string;
+  isPaymentExempt?: boolean;
 };
 
-export function StatusBadges({ paymentStatus, membershipStatus }: Props) {
+export function StatusBadges({
+  paymentStatus,
+  membershipStatus,
+  isPaymentExempt = false,
+}: Props) {
   const showState = !isRepeatedByPayment(membershipStatus, paymentStatus);
+  const payment = paymentPill(paymentStatus, isPaymentExempt);
 
   return (
     <div className="flex items-center gap-1.5">
-      <StatusPill tone={PAYMENT_TONES[paymentStatus] ?? "neutral"}>
-        {PAYMENT_LABELS[paymentStatus] ?? paymentStatus}
-      </StatusPill>
+      <StatusPill tone={payment.tone}>{payment.label}</StatusPill>
       {showState && (
         <StatusPill tone={STATUS_TONES[membershipStatus] ?? "neutral"}>
           {STATUS_LABELS[membershipStatus] ?? membershipStatus}

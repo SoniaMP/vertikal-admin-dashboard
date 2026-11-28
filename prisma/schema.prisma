@@ -255,6 +255,10 @@ model Membership {
   licensePriceSnapshot      Int       @default(0)
   licenseLabelSnapshot      String    @default("")
   isFederated               Boolean   @default(false)
+  // The club waives the fee for this member (board members, honorary cases).
+  // `totalAmount` still holds what the membership was worth, so the waived
+  // money stays visible; revenue figures leave these rows out.
+  isPaymentExempt           Boolean   @default(false)
   hasClubLicense            Boolean   @default(true)
   externalLicenseLabel      String?
   externalLicenseFileUrl    String?

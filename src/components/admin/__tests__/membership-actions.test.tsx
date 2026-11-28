@@ -24,6 +24,7 @@ const MEMBERSHIP = {
   province: "Murcia",
   status: "ACTIVE",
   paymentStatus: "COMPLETED",
+  isPaymentExempt: false,
 };
 
 const WARNING = /pago pendiente/i;

@@ -3,6 +3,7 @@ export type MembershipDetailData = {
   status: string;
   totalAmount: number;
   paymentStatus: string;
+  isPaymentExempt: boolean;
   licensePriceSnapshot: number;
   licenseLabelSnapshot: string;
   hasClubLicense: boolean;

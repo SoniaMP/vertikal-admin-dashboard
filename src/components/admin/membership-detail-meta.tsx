@@ -1,8 +1,7 @@
 import { formatDate } from "./membership-helpers";
 import { StatusPill } from "./status-pill";
 import {
-  PAYMENT_LABELS,
-  PAYMENT_TONES,
+  paymentPill,
   STATUS_LABELS,
   STATUS_TONES,
 } from "./membership-status-badges";
@@ -11,6 +10,7 @@ type Props = {
   membership: {
     status: string;
     paymentStatus: string;
+    isPaymentExempt: boolean;
     createdAt: Date;
     season: { year: number };
     member: { dni: string };
@@ -24,6 +24,8 @@ type Props = {
  * qualify.
  */
 export function MembershipDetailMeta({ membership: m }: Props) {
+  const payment = paymentPill(m.paymentStatus, m.isPaymentExempt);
+
   return (
     <div className="flex flex-wrap items-center gap-2 pl-[4.5rem] text-sm text-muted-foreground">
       <span>Temporada {m.season.year}</span>
@@ -31,9 +33,7 @@ export function MembershipDetailMeta({ membership: m }: Props) {
       <span>DNI {m.member.dni}</span>
       <span aria-hidden="true">·</span>
       <span>Alta del {formatDate(m.createdAt)}</span>
-      <StatusPill tone={PAYMENT_TONES[m.paymentStatus] ?? "neutral"}>
-        {PAYMENT_LABELS[m.paymentStatus] ?? m.paymentStatus}
-      </StatusPill>
+      <StatusPill tone={payment.tone}>{payment.label}</StatusPill>
       <StatusPill tone={STATUS_TONES[m.status] ?? "neutral"}>
         {STATUS_LABELS[m.status] ?? m.status}
       </StatusPill>

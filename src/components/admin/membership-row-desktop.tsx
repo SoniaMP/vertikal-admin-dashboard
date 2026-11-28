@@ -39,6 +39,7 @@ export function DesktopRow({ membership: m }: Props) {
         <StatusBadges
           paymentStatus={m.paymentStatus}
           membershipStatus={m.status}
+          isPaymentExempt={m.isPaymentExempt}
         />
       </DataCell>
       <DataCell>
@@ -54,6 +55,7 @@ export function DesktopRow({ membership: m }: Props) {
             id: m.id,
             status: m.status,
             paymentStatus: m.paymentStatus,
+            isPaymentExempt: m.isPaymentExempt,
           }}
         />
       </DataCell>

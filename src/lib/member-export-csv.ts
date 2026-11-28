@@ -18,6 +18,7 @@ export type ExportableMembership = {
   subtype: { name: string } | null;
   category: { name: string } | null;
   isFederated: boolean;
+  isPaymentExempt: boolean;
   totalAmount: number;
   status: string;
   paymentStatus: string;
@@ -40,6 +41,7 @@ const HEADER = [
   "Categoría",
   "Federado",
   "Total",
+  "Exento",
   "Estado",
   "Estado pago",
   "Fecha",
@@ -71,6 +73,9 @@ function toRow(membership: ExportableMembership): string[] {
     membership.category?.name ?? "",
     membership.isFederated ? "Sí" : "No",
     (membership.totalAmount / 100).toFixed(2),
+    // The amount stays as the membership was worth even when waived, so the
+    // column is what tells the two apart in a spreadsheet.
+    membership.isPaymentExempt ? "Sí" : "No",
     membership.status,
     membership.paymentStatus,
     membership.createdAt.toISOString().slice(0, 10),

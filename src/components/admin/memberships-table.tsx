@@ -15,6 +15,7 @@ export type MembershipRow = {
   status: string;
   paymentStatus: string;
   isFederated: boolean;
+  isPaymentExempt: boolean;
   hasClubLicense: boolean;
   externalLicenseLabel: string | null;
   externalLicenseFileUrl: string | null;
