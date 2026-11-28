@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { MEMBERSHIP_FEE_ITEM } from "@/helpers/checkout-labels";
+import { buildLicenseLabel } from "@/helpers/license-label";
 import { CheckoutError } from "@/lib/checkout-error";
 import {
   resolveSupplements,
@@ -84,7 +85,11 @@ async function buildClubLicensePlan({
     data.typeId,
   );
 
-  const licenseLabel = `${offering.type.name} - ${offering.subtype.name} - ${offering.category.name}`;
+  const licenseLabel = buildLicenseLabel({
+    type: offering.type.name,
+    subtype: offering.subtype.name,
+    category: offering.category.name,
+  });
 
   return {
     lineItems: [
