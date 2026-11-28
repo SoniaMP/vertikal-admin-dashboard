@@ -1,16 +1,11 @@
-"use client";
-
 import { Download } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
-/** Exports what the screen is showing, filters and all. */
+/** Exports every member of every season, whatever the screen is filtering by. */
 export function ExportButton() {
-  const searchParams = useSearchParams();
-
   return (
     <Button variant="outline" asChild>
-      <a href={`/admin/export?${searchParams.toString()}`} download>
+      <a href="/admin/export" download>
         <Download aria-hidden="true" />
         Exportar
       </a>
