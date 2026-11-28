@@ -5,8 +5,15 @@ import { selectSellableSubtypes } from "@/helpers/sellable-subtypes";
 import { groupOfferingsByCategory } from "@/helpers/category-offerings";
 import type { LicenseCatalogType } from "@/types";
 
-export async function fetchLicenseCatalog(): Promise<LicenseCatalogType[]> {
-  const season = await getActiveSeason();
+/**
+ * The sellable license catalog of a season. Defaults to the season in force
+ * today; the admin's manual enrolment passes another one when it is enrolling
+ * into a year that is not the current one.
+ */
+export async function fetchLicenseCatalog(
+  seasonId?: string,
+): Promise<LicenseCatalogType[]> {
+  const season = seasonId ? { id: seasonId } : await getActiveSeason();
 
   const [types, offerings, supplementOffer] = await Promise.all([
     // Drafts never reach the public wizard: `publishedAt` is the admin

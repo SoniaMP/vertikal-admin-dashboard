@@ -1,16 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockFindUnique = vi.fn();
-const mockDelete = vi.fn();
-const mockDeleteMany = vi.fn();
-const mockCount = vi.fn();
-const mockMemberDelete = vi.fn();
+const mockMemberUpdate = vi.fn();
+const mockMembershipUpdate = vi.fn();
 const mockTransaction = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    membership: { findUnique: (...a: unknown[]) => mockFindUnique(...a) },
-    $transaction: (fn: (tx: unknown) => Promise<void>) => mockTransaction(fn),
+    membership: {
+      findUnique: (...a: unknown[]) => mockFindUnique(...a),
+      update: (...a: unknown[]) => mockMembershipUpdate(...a),
+    },
+    member: {
+      update: (...a: unknown[]) => mockMemberUpdate(...a),
+    },
+    $transaction: (ops: unknown[]) => mockTransaction(ops),
   },
 }));
 
@@ -20,51 +24,116 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-function buildTx() {
-  return {
-    membershipSupplement: { deleteMany: mockDeleteMany },
-    membership: { delete: mockDelete, count: mockCount },
-    member: { delete: mockMemberDelete },
+function buildFormData(
+  overrides: Record<string, string | null> = {},
+): FormData {
+  const defaults: Record<string, string> = {
+    firstName: "Ana",
+    lastName: "Garcia Lopez",
+    email: "ana@example.com",
+    phone: "612345678",
+    dni: "12345678A",
+    dateOfBirth: "1990-01-15",
+    sex: "F",
+    address: "Calle Mayor 10",
+    city: "Madrid",
+    postalCode: "28001",
+    province: "Madrid",
+    paymentStatus: "COMPLETED",
   };
+  const merged = { ...defaults, ...overrides };
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(merged)) {
+    if (v !== null) fd.set(k, v);
+  }
+  return fd;
 }
 
-describe("deleteMembership", () => {
+function membershipUpdateData() {
+  return mockMembershipUpdate.mock.calls[0][0].data;
+}
+
+describe("updateMembership", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockTransaction.mockImplementation(
-      async (fn: (tx: unknown) => Promise<void>) => fn(buildTx()),
+    mockFindUnique.mockResolvedValue({ memberId: "member-1" });
+    mockTransaction.mockResolvedValue([]);
+  });
+
+  // The action used to leave `sex` out of the object it validated, so this
+  // never passed and no membership could be edited at all.
+  it("saves an edit that carries every personal field", async () => {
+    const { updateMembership } = await import("../membership-actions");
+
+    const result = await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData(),
+    );
+
+    expect(result).toEqual({ success: true });
+    expect(mockMemberUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ sex: "F" }),
+      }),
     );
   });
 
-  it("deletes membership and member when no remaining memberships", async () => {
-    const { deleteMembership } = await import("../membership-actions");
-    mockFindUnique.mockResolvedValue({ memberId: "m-1" });
-    mockCount.mockResolvedValue(0);
+  it("rejects an edit whose sex is not one of the two stored values", async () => {
+    const { updateMembership } = await import("../membership-actions");
 
-    const result = await deleteMembership("ms-1");
+    const result = await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData({ sex: "" }),
+    );
 
-    expect(result).toEqual({ success: true });
-    expect(mockDeleteMany).toHaveBeenCalledWith({ where: { membershipId: "ms-1" } });
-    expect(mockDelete).toHaveBeenCalledWith({ where: { id: "ms-1" } });
-    expect(mockMemberDelete).toHaveBeenCalledWith({ where: { id: "m-1" } });
+    expect(result).toEqual({ success: false, error: "Selecciona el sexo" });
   });
 
-  it("returns error when membership not found", async () => {
-    const { deleteMembership } = await import("../membership-actions");
+  it("stores the payment status the admin picked", async () => {
+    const { updateMembership } = await import("../membership-actions");
+
+    await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData({ paymentStatus: "PENDING" }),
+    );
+
+    expect(membershipUpdateData()).toEqual({
+      isPaymentExempt: false,
+      paymentStatus: "PENDING",
+    });
+  });
+
+  it("settles a waived membership whatever the status select said", async () => {
+    const { updateMembership } = await import("../membership-actions");
+
+    await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData({ paymentStatus: "PENDING", isPaymentExempt: "on" }),
+    );
+
+    expect(membershipUpdateData()).toEqual({
+      isPaymentExempt: true,
+      paymentStatus: "COMPLETED",
+    });
+  });
+
+  it("reports a membership that is no longer there", async () => {
+    const { updateMembership } = await import("../membership-actions");
     mockFindUnique.mockResolvedValue(null);
 
-    const result = await deleteMembership("missing");
+    const result = await updateMembership(
+      "ms-1",
+      { success: false },
+      buildFormData(),
+    );
 
-    expect(result).toEqual({ success: false, error: "Membresía no encontrada" });
-  });
-
-  it("catches database errors gracefully", async () => {
-    const { deleteMembership } = await import("../membership-actions");
-    mockFindUnique.mockResolvedValue({ memberId: "m-1" });
-    mockTransaction.mockRejectedValue(new Error("DB error"));
-
-    const result = await deleteMembership("ms-1");
-
-    expect(result).toEqual({ success: false, error: "Error al eliminar la membresía" });
+    expect(result).toEqual({
+      success: false,
+      error: "Membresía no encontrada",
+    });
   });
 });

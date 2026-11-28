@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireAuth, type ActionResult } from "@/lib/actions";
 import { personalDataSchema } from "@/validations/registration";
+import { readPersonalData } from "@/helpers/personal-data-form";
 import type { MembershipStatus } from "@/types";
 
 const paymentStatusSchema = z.enum([
@@ -16,6 +17,8 @@ const paymentStatusSchema = z.enum([
 
 const updateMembershipSchema = personalDataSchema.extend({
   paymentStatus: paymentStatusSchema,
+  // An unchecked checkbox sends nothing at all, so anything else is "off".
+  isPaymentExempt: z.preprocess((v) => v === "on", z.boolean()),
 });
 
 export async function updateMembership(
@@ -27,17 +30,9 @@ export async function updateMembership(
   if (authError) return authError;
 
   const parsed = updateMembershipSchema.safeParse({
-    firstName: formData.get("firstName"),
-    lastName: formData.get("lastName"),
-    email: formData.get("email"),
-    phone: formData.get("phone"),
-    dni: formData.get("dni"),
-    dateOfBirth: formData.get("dateOfBirth"),
-    address: formData.get("address"),
-    city: formData.get("city"),
-    postalCode: formData.get("postalCode"),
-    province: formData.get("province"),
+    ...readPersonalData(formData),
     paymentStatus: formData.get("paymentStatus"),
+    isPaymentExempt: formData.get("isPaymentExempt"),
   });
 
   if (!parsed.success) {
@@ -45,7 +40,7 @@ export async function updateMembership(
     return { success: false, error: firstError };
   }
 
-  const { paymentStatus, ...personalData } = parsed.data;
+  const { paymentStatus, isPaymentExempt, ...personalData } = parsed.data;
   const membership = await prisma.membership.findUnique({
     where: { id: membershipId },
     select: { memberId: true },
@@ -63,7 +58,13 @@ export async function updateMembership(
       }),
       prisma.membership.update({
         where: { id: membershipId },
-        data: { paymentStatus },
+        // A waived membership is settled by definition: nobody is going to pay
+        // it, so the payment status the admin left in the select is ignored
+        // rather than parking the row in the pending queue for ever.
+        data: {
+          isPaymentExempt,
+          paymentStatus: isPaymentExempt ? "COMPLETED" : paymentStatus,
+        },
       }),
     ]);
   } catch {

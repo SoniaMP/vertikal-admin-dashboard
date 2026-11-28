@@ -6,6 +6,9 @@ import {
 import { resolveSelectedSeason } from "@/lib/selected-season";
 import { parseFilterParams } from "@/lib/filter-params";
 import { fetchLicenseCatalog } from "@/lib/license-catalog";
+import { getMembershipFee } from "@/lib/settings";
+import { fetchSeasonsWithCatalog } from "@/lib/seasons-with-catalog";
+import { selectDefaultSeasonId } from "@/helpers/default-enrolment-season";
 import { MembershipsToolbar } from "@/components/admin/memberships-toolbar";
 import { AdvancedFiltersPanel } from "@/components/admin/advanced-filters-panel";
 import { ActiveFilterChips } from "@/components/admin/active-filter-chips";
@@ -14,6 +17,7 @@ import { MembershipStatusTabs } from "@/components/admin/membership-status-tabs"
 import { ExportButton } from "@/components/admin/export-button";
 import { formatPendingFinding } from "@/helpers/pending-finding";
 import { MEMBERSHIP_STATUS } from "@/types";
+import type { SeasonOption } from "@/types/membership-filters";
 import { Pagination } from "@/components/admin/pagination";
 import { CreateMemberButton } from "@/components/admin/create-member-button";
 import { SeasonMetricsCards } from "@/components/admin/season-metrics";
@@ -36,13 +40,30 @@ export default async function AdminRegistrationsPage({
   const filters = parseFilterParams(params, seasonId);
   const appliedFilters = applyViewOverrides(filters);
 
-  const [catalog, filterOptions, metrics, { memberships, total, pageSize }] =
-    await Promise.all([
-      fetchLicenseCatalog(),
-      fetchFilterOptions(),
-      fetchSeasonMetrics(filters.seasonId),
-      fetchMembershipList(appliedFilters),
-    ]);
+  const [
+    filterOptions,
+    metrics,
+    membershipFee,
+    enrolmentSeasons,
+    { memberships, total, pageSize },
+  ] = await Promise.all([
+    fetchFilterOptions(),
+    fetchSeasonMetrics(filters.seasonId),
+    getMembershipFee(),
+    fetchSeasonsWithCatalog(),
+    fetchMembershipList(appliedFilters),
+  ]);
+
+  // The enrolment dialog opens on the season being looked at, so its catalog
+  // is the one that season prices rather than today's.
+  const defaultSeasonId = selectDefaultSeasonId(
+    enrolmentSeasons,
+    seasonId,
+    activeYear,
+  );
+  const catalog = defaultSeasonId
+    ? await fetchLicenseCatalog(defaultSeasonId)
+    : [];
 
   const totalPages = Math.ceil(total / pageSize);
   const finding = formatPendingFinding(
@@ -52,7 +73,14 @@ export default async function AdminRegistrationsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader finding={finding} catalog={catalog} />
+      <PageHeader
+        finding={finding}
+        catalog={catalog}
+        membershipFee={membershipFee}
+        seasons={enrolmentSeasons}
+        defaultSeasonId={defaultSeasonId}
+        activeYear={activeYear}
+      />
       <SeasonMetricsCards metrics={metrics} />
       <MembershipStatusTabs />
       <MembershipsToolbar
@@ -95,9 +123,21 @@ type PageHeaderProps = {
   /** What in this season's data needs attention, read before the table. */
   finding: string;
   catalog: Awaited<ReturnType<typeof fetchLicenseCatalog>>;
+  /** Shown read-only beside the license price, so the admin reads the total. */
+  membershipFee: number;
+  seasons: SeasonOption[];
+  defaultSeasonId: string;
+  activeYear: number;
 };
 
-function PageHeader({ finding, catalog }: PageHeaderProps) {
+function PageHeader({
+  finding,
+  catalog,
+  membershipFee,
+  seasons,
+  defaultSeasonId,
+  activeYear,
+}: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -108,7 +148,13 @@ function PageHeader({ finding, catalog }: PageHeaderProps) {
       </div>
       <div className="flex items-center gap-2">
         <ExportButton />
-        <CreateMemberButton licenseCatalog={catalog} />
+        <CreateMemberButton
+          licenseCatalog={catalog}
+          membershipFee={membershipFee}
+          seasons={seasons}
+          defaultSeasonId={defaultSeasonId}
+          activeYear={activeYear}
+        />
       </div>
     </div>
   );

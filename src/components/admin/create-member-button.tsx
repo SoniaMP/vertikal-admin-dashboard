@@ -5,12 +5,23 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateMemberDialog } from "./create-member-dialog";
 import type { LicenseCatalogType } from "@/types";
+import type { SeasonOption } from "@/types/membership-filters";
 
 type Props = {
   licenseCatalog: LicenseCatalogType[];
+  membershipFee: number;
+  seasons: SeasonOption[];
+  defaultSeasonId: string;
+  activeYear: number;
 };
 
-export function CreateMemberButton({ licenseCatalog }: Props) {
+export function CreateMemberButton({
+  licenseCatalog,
+  membershipFee,
+  seasons,
+  defaultSeasonId,
+  activeYear,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [generation, setGeneration] = useState(0);
 
@@ -30,6 +41,10 @@ export function CreateMemberButton({ licenseCatalog }: Props) {
         open={isOpen}
         onOpenChange={handleOpenChange}
         catalog={licenseCatalog}
+        membershipFee={membershipFee}
+        seasons={seasons}
+        defaultSeasonId={defaultSeasonId}
+        activeYear={activeYear}
       />
     </>
   );

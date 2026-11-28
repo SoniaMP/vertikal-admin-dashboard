@@ -5,26 +5,66 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireAuth, type ActionResult } from "@/lib/actions";
 import { personalDataSchema } from "@/validations/registration";
-import { getActiveSeason } from "@/lib/settings";
+import { readPersonalData } from "@/helpers/personal-data-form";
+import { getMembershipFee } from "@/lib/settings";
+import { findPricedLicense, type PricedLicense } from "@/lib/manual-license-price";
+import { isUniqueConstraintError } from "@/helpers/prisma-error";
 
-const requiredSelect = (msg: string) =>
+const requiredSelect = (message: string) =>
   z.preprocess(
     (v) => (typeof v === "string" ? v : ""),
-    z.string().min(1, msg),
+    z.string().min(1, message),
   );
 
 const createMemberSchema = personalDataSchema.extend({
+  seasonId: requiredSelect("Selecciona una temporada"),
   typeId: requiredSelect("Selecciona un tipo de licencia"),
   subtypeId: requiredSelect("Selecciona un subtipo"),
   categoryId: requiredSelect("Selecciona una categoría"),
-  totalAmount: z.preprocess(
-    (v) => {
-      const euros = typeof v === "string" && v !== "" ? Number(v) : 0;
-      return Math.round(euros * 100);
-    },
-    z.number().int().min(0, "El precio no puede ser negativo"),
-  ),
+  // An unchecked checkbox sends nothing at all, so anything else is "off".
+  isPaymentExempt: z.preprocess((v) => v === "on", z.boolean()),
 });
+
+const NO_PRICE_ERROR =
+  "Esa combinación de licencia no tiene precio en la temporada elegida";
+
+type MembershipDraft = {
+  memberId: string;
+  seasonId: string;
+  typeId: string;
+  subtypeId: string;
+  categoryId: string;
+  license: PricedLicense;
+  membershipFee: number;
+  isPaymentExempt: boolean;
+};
+
+/**
+ * An exempt membership is born active and settled: nobody is going to pay it,
+ * and leaving it pending would park it in the admin's pending queue for ever.
+ *
+ * `totalAmount` carries what the membership was worth even when exempt — the
+ * club still owes the federation that license — so the waived money stays on
+ * record. Revenue figures leave exempt rows out instead of reading a zero.
+ */
+function buildMembershipData(draft: MembershipDraft) {
+  const { license, isPaymentExempt } = draft;
+
+  return {
+    memberId: draft.memberId,
+    seasonId: draft.seasonId,
+    typeId: draft.typeId,
+    subtypeId: draft.subtypeId,
+    categoryId: draft.categoryId,
+    offeringId: license.offeringId,
+    licensePriceSnapshot: license.licensePriceSnapshot,
+    licenseLabelSnapshot: license.licenseLabelSnapshot,
+    totalAmount: license.licensePriceSnapshot + draft.membershipFee,
+    isPaymentExempt,
+    paymentStatus: isPaymentExempt ? "COMPLETED" : "PENDING",
+    status: isPaymentExempt ? "ACTIVE" : "PENDING_PAYMENT",
+  };
+}
 
 export async function createMemberWithMembership(
   _prevState: ActionResult,
@@ -34,21 +74,12 @@ export async function createMemberWithMembership(
   if (authError) return authError;
 
   const parsed = createMemberSchema.safeParse({
-    firstName: formData.get("firstName"),
-    lastName: formData.get("lastName"),
-    email: formData.get("email"),
-    phone: formData.get("phone"),
-    dni: formData.get("dni"),
-    dateOfBirth: formData.get("dateOfBirth"),
-    sex: formData.get("sex"),
-    address: formData.get("address"),
-    city: formData.get("city"),
-    postalCode: formData.get("postalCode"),
-    province: formData.get("province"),
+    ...readPersonalData(formData),
+    seasonId: formData.get("seasonId"),
     typeId: formData.get("typeId"),
     subtypeId: formData.get("subtypeId"),
     categoryId: formData.get("categoryId"),
-    totalAmount: formData.get("totalAmount"),
+    isPaymentExempt: formData.get("isPaymentExempt"),
   });
 
   if (!parsed.success) {
@@ -56,14 +87,38 @@ export async function createMemberWithMembership(
     return { success: false, error: firstError };
   }
 
-  const { typeId, subtypeId, categoryId, totalAmount, ...personalData } =
-    parsed.data;
-  const season = await getActiveSeason();
+  const {
+    seasonId,
+    typeId,
+    subtypeId,
+    categoryId,
+    isPaymentExempt,
+    ...personalData
+  } = parsed.data;
 
-  const offering = await prisma.licenseOffering.findFirst({
-    where: { seasonId: season.id, typeId, subtypeId, categoryId },
-    select: { id: true },
+  // The season comes from the form, not from the calendar: the admin may be
+  // enrolling into a year that is not the current one, and the license prices
+  // have to be read from that same year.
+  const [season, membershipFee] = await Promise.all([
+    prisma.season.findUnique({
+      where: { id: seasonId },
+      select: { id: true, year: true },
+    }),
+    getMembershipFee(),
+  ]);
+
+  if (!season) {
+    return { success: false, error: "La temporada elegida ya no existe" };
+  }
+
+  const license = await findPricedLicense({
+    seasonId: season.id,
+    typeId,
+    subtypeId,
+    categoryId,
   });
+
+  if (!license) return { success: false, error: NO_PRICE_ERROR };
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -73,82 +128,32 @@ export async function createMemberWithMembership(
         update: personalData,
       });
       await tx.membership.create({
-        data: {
+        data: buildMembershipData({
           memberId: member.id,
           seasonId: season.id,
           typeId,
           subtypeId,
           categoryId,
-          offeringId: offering?.id ?? null,
-          totalAmount,
-          paymentStatus: "PENDING",
-          status: "PENDING_PAYMENT",
-        },
+          license,
+          membershipFee,
+          isPaymentExempt,
+        }),
       });
     });
-  } catch {
+  } catch (error) {
+    // A member can only hold one membership per season. Saying so beats the
+    // generic failure: the admin is looking at a DNI that is already in this
+    // season and needs to edit that membership, not create a second one.
+    if (isUniqueConstraintError(error)) {
+      return {
+        success: false,
+        error: `Este socio ya tiene una membresía en la temporada ${season.year}. Búscalo en el listado y edítala en lugar de crear otra.`,
+      };
+    }
+    console.error("Manual membership creation failed", error);
     return { success: false, error: "Error al crear la membresía" };
   }
 
   revalidatePath("/admin");
   return { success: true };
-}
-
-export type DniSearchResult = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  dni: string;
-  dateOfBirth: string;
-  sex: string;
-  address: string;
-  city: string;
-  postalCode: string;
-  province: string;
-  typeId: string;
-  subtypeId: string;
-  categoryId: string;
-} | null;
-
-export async function searchByDni(dni: string): Promise<DniSearchResult> {
-  const authError = await requireAuth();
-  if (authError) return null;
-
-  const member = await prisma.member.findFirst({
-    where: {
-      OR: [{ dni: dni.toUpperCase() }, { dni: dni.toLowerCase() }],
-    },
-    include: {
-      memberships: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: {
-          typeId: true,
-          subtypeId: true,
-          categoryId: true,
-        },
-      },
-    },
-  });
-
-  if (!member) return null;
-
-  const lastMembership = member.memberships[0];
-  return {
-    firstName: member.firstName,
-    lastName: member.lastName,
-    email: member.email,
-    phone: member.phone,
-    dni: member.dni,
-    dateOfBirth: member.dateOfBirth,
-    sex: member.sex,
-    address: member.address,
-    city: member.city,
-    postalCode: member.postalCode,
-    province: member.province,
-    typeId: lastMembership?.typeId ?? "",
-    subtypeId: lastMembership?.subtypeId ?? "",
-    categoryId: lastMembership?.categoryId ?? "",
-  };
 }
