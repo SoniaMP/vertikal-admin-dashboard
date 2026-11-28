@@ -56,9 +56,14 @@ const ROW: MembershipRow = {
   subtype: { name: "A" },
 };
 
-function renderTable() {
+function renderTable(columns = MEMBERSHIP_COLUMNS) {
   render(
-    <MembershipsTable memberships={[ROW]} sortBy="createdAt" sortDir="desc" />,
+    <MembershipsTable
+      memberships={[ROW]}
+      columns={columns}
+      sortBy="createdAt"
+      sortDir="desc"
+    />,
   );
 }
 
@@ -108,6 +113,25 @@ describe("MembershipsTable", () => {
     expect(screen.getAllByRole("cell")).toHaveLength(
       screen.getAllByRole("columnheader").length,
     );
+  });
+
+  // What the configurator hands it: this admin's columns, already arranged.
+  it("draws only the columns it is given, in the order given", () => {
+    const chosen = ["dni", "memberName"].map(
+      (id) => MEMBERSHIP_COLUMNS.find((column) => column.id === id)!,
+    );
+    renderTable(chosen);
+    const headers = screen.getAllByRole("columnheader");
+
+    expect(headers).toHaveLength(3);
+    expect(headers.slice(0, -1).map((head) => head.textContent)).toEqual([
+      "DNI",
+      "Nombre",
+    ]);
+    // Only out of the table: the mobile card keeps its own content and does
+    // not follow the registry.
+    const cells = screen.getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cells.join(" ")).not.toContain("lucia@example.com");
   });
 
   it("shows the document and the birth date the club asked for", () => {

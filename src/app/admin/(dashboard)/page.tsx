@@ -6,6 +6,11 @@ import {
 import { resolveSelectedSeason } from "@/lib/selected-season";
 import { parseFilterParams } from "@/lib/filter-params";
 import { fetchLicenseCatalog } from "@/lib/license-catalog";
+import { auth } from "@/lib/auth";
+import {
+  readMembershipColumnArrangement,
+  type ColumnSwitch,
+} from "@/lib/membership-columns-for-user";
 import { getMembershipFee } from "@/lib/settings";
 import { fetchSeasonsWithCatalog } from "@/lib/seasons-with-catalog";
 import { selectDefaultSeasonId } from "@/helpers/default-enrolment-season";
@@ -15,6 +20,7 @@ import { ActiveFilterChips } from "@/components/admin/active-filter-chips";
 import { MembershipsTable } from "@/components/admin/memberships-table";
 import { MembershipStatusTabs } from "@/components/admin/membership-status-tabs";
 import { ExportButton } from "@/components/admin/export-button";
+import { ColumnSettingsButton } from "@/components/admin/column-settings-button";
 import { formatPendingFinding } from "@/helpers/pending-finding";
 import { MEMBERSHIP_STATUS } from "@/types";
 import type { SeasonOption } from "@/types/membership-filters";
@@ -39,6 +45,14 @@ export default async function AdminRegistrationsPage({
 
   const filters = parseFilterParams(params, seasonId);
   const appliedFilters = applyViewOverrides(filters);
+
+  // Read beside the rows, not after them: the table is a server component,
+  // and fetching the arrangement later would flash the default columns on
+  // every load.
+  const session = await auth();
+  const columnArrangement = await readMembershipColumnArrangement(
+    session?.user?.id,
+  );
 
   const [
     filterOptions,
@@ -80,6 +94,7 @@ export default async function AdminRegistrationsPage({
         seasons={enrolmentSeasons}
         defaultSeasonId={defaultSeasonId}
         activeYear={activeYear}
+        columnSwitches={columnArrangement.switches}
       />
       <SeasonMetricsCards metrics={metrics} />
       <MembershipStatusTabs />
@@ -92,6 +107,7 @@ export default async function AdminRegistrationsPage({
       <ActiveFilterChips filterOptions={filterOptions} />
       <MembershipsTable
         memberships={memberships}
+        columns={columnArrangement.visible}
         sortBy={filters.sortBy}
         sortDir={filters.sortDir}
       />
@@ -128,6 +144,8 @@ type PageHeaderProps = {
   seasons: SeasonOption[];
   defaultSeasonId: string;
   activeYear: number;
+  /** Every column of the table, as this admin has them arranged. */
+  columnSwitches: ColumnSwitch[];
 };
 
 function PageHeader({
@@ -137,6 +155,7 @@ function PageHeader({
   seasons,
   defaultSeasonId,
   activeYear,
+  columnSwitches,
 }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
@@ -147,6 +166,7 @@ function PageHeader({
         <p className="mt-1 text-sm text-muted-foreground">{finding}</p>
       </div>
       <div className="flex items-center gap-2">
+        <ColumnSettingsButton switches={columnSwitches} />
         <ExportButton />
         <CreateMemberButton
           licenseCatalog={catalog}

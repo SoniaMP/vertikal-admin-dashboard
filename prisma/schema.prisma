@@ -311,8 +311,32 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  roles   UserRole[]
-  courses CourseCatalog[]
+  roles            UserRole[]
+  courses          CourseCatalog[]
+  tablePreferences UserTablePreference[]
+}
+
+// ──────────────────────────────────────────────
+// UserTablePreference: which columns a person sees in a list, and in which
+// order. One row per person and table: two admins read the panel for
+// different things and want different columns, so this cannot be a single
+// club-wide setting.
+// ──────────────────────────────────────────────
+model UserTablePreference {
+  userId String
+  /// Which list the selection is for ("memberships"), so other tables reuse it.
+  tableId String
+  /// Every column id this person has seen, comma separated, in the order they
+  /// arranged them. Hidden ones are in here too: the order outlives the
+  /// switch, so turning a column back on puts it where it was.
+  columns String
+  /// Which of those ids are switched off, comma separated.
+  hiddenColumns String @default("")
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tableId])
 }
 
 model Role {

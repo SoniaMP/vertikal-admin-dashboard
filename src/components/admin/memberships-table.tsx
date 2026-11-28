@@ -2,7 +2,7 @@ import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import type { SortField, SortDirection } from "@/types/membership-filters";
 import { DataHead } from "./data-head";
 import { SortableHeader } from "./sortable-header";
-import { MEMBERSHIP_COLUMNS } from "./membership-columns";
+import type { MembershipColumn } from "./membership-columns";
 import { DesktopRow } from "./membership-row-desktop";
 import { MobileCard } from "./membership-row-mobile";
 import type { MembershipRow } from "./membership-row-types";
@@ -10,11 +10,18 @@ import { EmptyState } from "./empty-state";
 
 type Props = {
   memberships: MembershipRow[];
+  /** The columns this admin arranged, already in their order. */
+  columns: MembershipColumn[];
   sortBy: SortField;
   sortDir: SortDirection;
 };
 
-export function MembershipsTable({ memberships, sortBy, sortDir }: Props) {
+export function MembershipsTable({
+  memberships,
+  columns,
+  sortBy,
+  sortDir,
+}: Props) {
   if (memberships.length === 0) {
     return <EmptyState />;
   }
@@ -32,7 +39,7 @@ export function MembershipsTable({ memberships, sortBy, sortDir }: Props) {
         <Table>
           <TableHeader>
             <TableRow>
-              {MEMBERSHIP_COLUMNS.map((column) =>
+              {columns.map((column) =>
                 column.sortField ? (
                   <SortableHeader
                     key={column.id}
@@ -60,7 +67,7 @@ export function MembershipsTable({ memberships, sortBy, sortDir }: Props) {
           </TableHeader>
           <TableBody>
             {memberships.map((m) => (
-              <DesktopRow key={m.id} membership={m} />
+              <DesktopRow key={m.id} membership={m} columns={columns} />
             ))}
           </TableBody>
         </Table>
