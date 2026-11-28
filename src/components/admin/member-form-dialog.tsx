@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { FormDialogActions } from "./form-dialog-actions";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -90,18 +90,12 @@ export function MemberFormDialog({ open, onOpenChange, membership }: Props) {
           {state.error && (
             <p className="text-sm text-destructive">{state.error}</p>
           )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Guardando..." : "Guardar"}
-            </Button>
-          </div>
+          <FormDialogActions
+            onCancel={() => onOpenChange(false)}
+            isPending={isPending}
+            label="Guardar"
+            pendingLabel="Guardando..."
+          />
         </form>
       </DialogContent>
     </Dialog>

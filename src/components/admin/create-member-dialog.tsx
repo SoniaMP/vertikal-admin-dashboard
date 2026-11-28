@@ -7,14 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { FormDialogActions } from "./form-dialog-actions";
 import { MemberFormFields } from "./member-form-fields";
 import { DniSearchField } from "./dni-search-field";
-import { MembershipSeasonSelect } from "./membership-season-select";
-import { FederationCascadingSelects } from "./federation-cascading-selects";
-import { PaymentExemptCheckbox } from "./payment-exempt-checkbox";
+import { MembershipFields } from "./membership-fields";
 import { ExistingMembershipNotice } from "./existing-membership-notice";
 import { useSeasonCatalog } from "@/hooks/use-season-catalog";
+import { findBlockingMembership } from "@/helpers/blocking-membership";
 import { createMemberWithMembership } from "@/app/admin/(dashboard)/registros/create-member-actions";
 import type { DniSearchResult } from "@/app/admin/(dashboard)/registros/dni-search-actions";
 import type { LicenseCatalogType } from "@/types";
@@ -43,15 +42,14 @@ export function CreateMemberDialog({
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();
   const [prefill, setPrefill] = useState<NonNullable<DniSearchResult>>();
+  const [typedDni, setTypedDni] = useState("");
   const [formKey, setFormKey] = useState(0);
   const { seasonId, catalog: seasonCatalog, isLoadingCatalog, selectSeason } =
     useSeasonCatalog(defaultSeasonId, catalog);
 
   // The season the person is already enrolled in is the one clash the form
   // cannot resolve by itself, so it is shown instead of the submit button.
-  const clash = prefill?.memberships.find(
-    (membership) => membership.seasonId === seasonId,
-  );
+  const clash = findBlockingMembership(prefill, typedDni, seasonId);
   const clashYear = seasons.find((season) => season.id === seasonId)?.year;
 
   // Each season has its own catalog rows, so a license prefilled from the
@@ -82,7 +80,16 @@ export function CreateMemberDialog({
 
   function handleFound(member: NonNullable<DniSearchResult>) {
     setPrefill(member);
+    setTypedDni(member.dni);
     setFormKey((key) => key + 1);
+  }
+
+  /** Follows the DNI field, which decides who the form is about. */
+  function handleFieldChange(event: React.FormEvent<HTMLFormElement>) {
+    const field = event.target;
+    if (field instanceof HTMLInputElement && field.name === "dni") {
+      setTypedDni(field.value);
+    }
   }
 
   return (
@@ -101,28 +108,23 @@ export function CreateMemberDialog({
           <>
             <DniSearchField onFound={handleFound} />
 
-            <form onSubmit={handleSubmit} className="space-y-4" key={formKey}>
+            <form
+              onSubmit={handleSubmit}
+              onChange={handleFieldChange}
+              className="space-y-4"
+              key={formKey}
+            >
               <MemberFormFields defaults={prefill} />
 
-              <MembershipSeasonSelect
+              <MembershipFields
                 seasons={seasons}
                 seasonId={seasonId}
                 activeYear={activeYear}
-                onChange={selectSeason}
-              />
-
-              {/* Remounted per season: a license picked in the season being
-                  left has no price in the one being entered. */}
-              <FederationCascadingSelects
-                key={seasonId}
+                onSeasonChange={selectSeason}
                 catalog={seasonCatalog}
                 membershipFee={membershipFee}
-                defaultTypeId={licensePrefill?.typeId}
-                defaultSubtypeId={licensePrefill?.subtypeId}
-                defaultCategoryId={licensePrefill?.categoryId}
+                licensePrefill={licensePrefill}
               />
-
-              <PaymentExemptCheckbox />
 
               {clash && clashYear !== undefined && (
                 <ExistingMembershipNotice
@@ -131,21 +133,13 @@ export function CreateMemberDialog({
                 />
               )}
               {error && <p className="text-sm text-destructive">{error}</p>}
-              <div className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isPending || isLoadingCatalog || clash !== undefined}
-                >
-                  {isPending ? "Creando..." : "Crear miembro"}
-                </Button>
-              </div>
+              <FormDialogActions
+                onCancel={() => onOpenChange(false)}
+                isPending={isPending}
+                isBlocked={isLoadingCatalog || clash !== undefined}
+                label="Crear miembro"
+                pendingLabel="Creando..."
+              />
             </form>
           </>
         )}

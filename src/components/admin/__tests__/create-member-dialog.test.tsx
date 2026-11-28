@@ -94,6 +94,25 @@ describe("CreateMemberDialog", () => {
     expect(screen.getByRole("link", { name: /abre la que ya tiene/ })).toBeTruthy();
   });
 
+  // Reported from the panel: after the warning, changing the document left
+  // the warning up and the button dead, so the enrolment could never be made.
+  it("drops the warning once another document is typed", async () => {
+    renderDialog();
+    await searchFoundMember();
+    await waitFor(() =>
+      expect(screen.getByText(/ya tiene una membresía/)).toBeTruthy(),
+    );
+
+    fireEvent.change(screen.getByLabelText("DNI"), {
+      target: { value: "77665544D" },
+    });
+
+    expect(screen.queryByText(/ya tiene una membresía/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Crear miembro" }),
+    ).toHaveProperty("disabled", false);
+  });
+
   it("says nothing and stays submittable for a member with no clash", async () => {
     mockSearchByDni.mockResolvedValue({
       ...FOUND_MEMBER,
