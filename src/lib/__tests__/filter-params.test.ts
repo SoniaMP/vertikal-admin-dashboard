@@ -63,6 +63,13 @@ describe("parseFilterParams", () => {
     const valid = parseFilterParams({ sortBy: "email" }, DEFAULT_SEASON);
     expect(valid.sortBy).toBe("email");
 
+    // The birth date became sortable with the column the club asked for.
+    const birthDate = parseFilterParams(
+      { sortBy: "dateOfBirth" },
+      DEFAULT_SEASON,
+    );
+    expect(birthDate.sortBy).toBe("dateOfBirth");
+
     const invalid = parseFilterParams(
       { sortBy: "invalidField" },
       DEFAULT_SEASON,

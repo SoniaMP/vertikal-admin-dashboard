@@ -153,6 +153,12 @@ describe("buildOrderBy", () => {
     });
   });
 
+  it("maps dateOfBirth through the member relation", () => {
+    expect(buildOrderBy("dateOfBirth", "asc")).toEqual({
+      member: { dateOfBirth: "asc" },
+    });
+  });
+
   it("maps createdAt directly", () => {
     expect(buildOrderBy("createdAt", "desc")).toEqual({
       createdAt: "desc",

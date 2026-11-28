@@ -1,6 +1,6 @@
 import { FederatedToggle } from "./federated-toggle";
 import { ExternalLicenseBadge } from "./external-license-badge";
-import type { MembershipRow } from "./memberships-table";
+import type { MembershipRow } from "./membership-row-types";
 
 type Props = { membership: MembershipRow };
 

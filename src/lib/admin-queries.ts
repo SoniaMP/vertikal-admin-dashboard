@@ -214,6 +214,10 @@ function buildOrderBy(sortBy: SortField, sortDir: SortDir) {
   const map: Record<SortField, Record<string, unknown>> = {
     memberName: { member: { lastName: sortDir } },
     email: { member: { email: sortDir } },
+    // Stored as an ISO "YYYY-MM-DD" string, so sorting it as text is
+    // sorting it by date. Ordering the list by age is how the categories
+    // of a season get checked.
+    dateOfBirth: { member: { dateOfBirth: sortDir } },
     totalAmount: { totalAmount: sortDir },
     createdAt: { createdAt: sortDir },
     status: { status: sortDir },

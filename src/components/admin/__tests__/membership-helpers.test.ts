@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { licenseLabel } from "../membership-helpers";
-import type { MembershipRow } from "../memberships-table";
+import type { MembershipRow } from "../membership-row-types";
 
 function buildRow(overrides: Partial<MembershipRow>): MembershipRow {
   return {

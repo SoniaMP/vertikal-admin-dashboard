@@ -5,7 +5,7 @@ import { MEMBERSHIP_STATUS } from "@/types";
 import { MembershipActions } from "./membership-actions";
 import { FederationCell } from "./membership-federation-cell";
 import { StatusBadges } from "./membership-status-badges";
-import type { MembershipRow } from "./memberships-table";
+import type { MembershipRow } from "./membership-row-types";
 import { formatDate, licenseLabel } from "./membership-helpers";
 
 type Props = { membership: MembershipRow };

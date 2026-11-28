@@ -1,4 +1,4 @@
-import type { MembershipRow } from "./memberships-table";
+import type { MembershipRow } from "./membership-row-types";
 
 export function formatDate(date: Date): string {
   return new Intl.DateTimeFormat("es-ES", {

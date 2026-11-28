@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as never;
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/admin",
+}));
+
+vi.mock("@/app/admin/(dashboard)/registros/membership-actions", () => ({
+  updateMembership: vi.fn(),
+  updateMembershipStatus: vi.fn(),
+  deleteMembership: vi.fn(),
+  toggleMembershipFederated: vi.fn(),
+  verifyExternalLicense: vi.fn(),
+}));
+
+import { MembershipsTable } from "../memberships-table";
+import { MEMBERSHIP_COLUMNS } from "../membership-columns";
+import type { MembershipRow } from "../membership-row-types";
+
+const ROW: MembershipRow = {
+  id: "ms-1",
+  status: "ACTIVE",
+  paymentStatus: "COMPLETED",
+  isFederated: true,
+  isPaymentExempt: false,
+  hasClubLicense: true,
+  externalLicenseLabel: null,
+  externalLicenseFileUrl: null,
+  externalLicenseVerifiedAt: null,
+  totalAmount: 4300,
+  createdAt: new Date("2026-11-20T10:00:00Z"),
+  member: {
+    firstName: "Lucía",
+    lastName: "Fernández",
+    email: "lucia@example.com",
+    phone: "612345678",
+    dni: "12345678A",
+    dateOfBirth: "1990-01-01",
+    sex: "F",
+    address: "Calle Mayor 1",
+    city: "Murcia",
+    postalCode: "30001",
+    province: "Murcia",
+  },
+  type: { name: "FEDME" },
+  subtype: { name: "A" },
+};
+
+function renderTable() {
+  render(
+    <MembershipsTable memberships={[ROW]} sortBy="createdAt" sortDir="desc" />,
+  );
+}
+
+describe("MEMBERSHIP_COLUMNS", () => {
+  it("lists the columns the club asked for, in order", () => {
+    expect(MEMBERSHIP_COLUMNS.map((column) => column.id)).toEqual([
+      "memberName",
+      "email",
+      "dni",
+      "dateOfBirth",
+      "licenseType",
+      "paymentStatus",
+      "federationStatus",
+    ]);
+  });
+
+  it("offers ordering on the columns that can be ordered, and no others", () => {
+    const sortable = MEMBERSHIP_COLUMNS.filter(
+      (column) => column.sortField,
+    ).map((column) => column.id);
+
+    expect(sortable).toEqual([
+      "memberName",
+      "email",
+      "dateOfBirth",
+      "paymentStatus",
+    ]);
+  });
+});
+
+describe("MembershipsTable", () => {
+  it("writes one header per column, in the registry's order, plus the actions", () => {
+    renderTable();
+    const headers = screen.getAllByRole("columnheader");
+
+    expect(headers).toHaveLength(MEMBERSHIP_COLUMNS.length + 1);
+    expect(headers.slice(0, -1).map((head) => head.textContent)).toEqual(
+      MEMBERSHIP_COLUMNS.map((column) => column.label),
+    );
+  });
+
+  // The header and the cells used to be written in two different files, which
+  // is how a column could end up sitting over somebody else's data.
+  it("gives the row exactly as many cells as the header has columns", () => {
+    renderTable();
+
+    expect(screen.getAllByRole("cell")).toHaveLength(
+      screen.getAllByRole("columnheader").length,
+    );
+  });
+
+  it("shows the document and the birth date the club asked for", () => {
+    renderTable();
+
+    expect(screen.getByText("12345678A")).toBeTruthy();
+    expect(screen.getByText("01/01/1990")).toBeTruthy();
+  });
+});

@@ -7,6 +7,7 @@ import type {
 const VALID_SORT_FIELDS: SortField[] = [
   "memberName",
   "email",
+  "dateOfBirth",
   "totalAmount",
   "createdAt",
   "status",

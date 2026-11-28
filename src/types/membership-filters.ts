@@ -1,6 +1,7 @@
 export type SortField =
   | "memberName"
   | "email"
+  | "dateOfBirth"
   | "totalAmount"
   | "createdAt"
   | "status"
