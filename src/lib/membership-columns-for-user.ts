@@ -34,7 +34,7 @@ export async function readMembershipColumnArrangement(
 
   const byId = new Map(MEMBERSHIP_COLUMNS.map((column) => [column.id, column]));
   const arrangement = resolveTableColumns(
-    MEMBERSHIP_COLUMNS.map((column) => column.id),
+    MEMBERSHIP_COLUMNS,
     saved,
     PINNED_COLUMN_ID,
   );

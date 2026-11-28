@@ -67,16 +67,41 @@ function renderTable(columns = MEMBERSHIP_COLUMNS) {
   );
 }
 
+const ASKED_FOR = [
+  "memberName",
+  "email",
+  "dni",
+  "dateOfBirth",
+  "licenseType",
+  "paymentStatus",
+  "federationStatus",
+];
+
 describe("MEMBERSHIP_COLUMNS", () => {
-  it("lists the columns the club asked for, in order", () => {
-    expect(MEMBERSHIP_COLUMNS.map((column) => column.id)).toEqual([
-      "memberName",
-      "email",
-      "dni",
-      "dateOfBirth",
-      "licenseType",
-      "paymentStatus",
-      "federationStatus",
+  it("opens with the columns the club asked for, in order", () => {
+    const shown = MEMBERSHIP_COLUMNS.filter(
+      (column) => !column.isHiddenByDefault,
+    );
+
+    expect(shown.map((column) => column.id)).toEqual(ASKED_FOR);
+  });
+
+  // The configurator can only offer what this list declares, so everything a
+  // member carries is in it, switched off.
+  it("offers every other field a member carries, switched off", () => {
+    const offered = MEMBERSHIP_COLUMNS.filter(
+      (column) => column.isHiddenByDefault,
+    );
+
+    expect(offered.map((column) => column.id)).toEqual([
+      "phone",
+      "sex",
+      "address",
+      "city",
+      "postalCode",
+      "province",
+      "totalAmount",
+      "createdAt",
     ]);
   });
 
@@ -90,6 +115,8 @@ describe("MEMBERSHIP_COLUMNS", () => {
       "email",
       "dateOfBirth",
       "paymentStatus",
+      "totalAmount",
+      "createdAt",
     ]);
   });
 });

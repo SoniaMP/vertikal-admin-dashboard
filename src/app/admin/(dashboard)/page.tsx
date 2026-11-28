@@ -7,10 +7,7 @@ import { resolveSelectedSeason } from "@/lib/selected-season";
 import { parseFilterParams } from "@/lib/filter-params";
 import { fetchLicenseCatalog } from "@/lib/license-catalog";
 import { auth } from "@/lib/auth";
-import {
-  readMembershipColumnArrangement,
-  type ColumnSwitch,
-} from "@/lib/membership-columns-for-user";
+import { readMembershipColumnArrangement } from "@/lib/membership-columns-for-user";
 import { getMembershipFee } from "@/lib/settings";
 import { fetchSeasonsWithCatalog } from "@/lib/seasons-with-catalog";
 import { selectDefaultSeasonId } from "@/helpers/default-enrolment-season";
@@ -94,7 +91,6 @@ export default async function AdminRegistrationsPage({
         seasons={enrolmentSeasons}
         defaultSeasonId={defaultSeasonId}
         activeYear={activeYear}
-        columnSwitches={columnArrangement.switches}
       />
       <SeasonMetricsCards metrics={metrics} />
       <MembershipStatusTabs />
@@ -105,12 +101,17 @@ export default async function AdminRegistrationsPage({
       />
       <AdvancedFiltersPanel filterOptions={filterOptions} />
       <ActiveFilterChips filterOptions={filterOptions} />
-      <MembershipsTable
-        memberships={memberships}
-        columns={columnArrangement.visible}
-        sortBy={filters.sortBy}
-        sortDir={filters.sortDir}
-      />
+      <div className="space-y-2">
+        <div className="flex justify-end">
+          <ColumnSettingsButton switches={columnArrangement.switches} />
+        </div>
+        <MembershipsTable
+          memberships={memberships}
+          columns={columnArrangement.visible}
+          sortBy={filters.sortBy}
+          sortDir={filters.sortDir}
+        />
+      </div>
       <Pagination
         currentPage={filters.page}
         totalPages={totalPages}
@@ -144,8 +145,6 @@ type PageHeaderProps = {
   seasons: SeasonOption[];
   defaultSeasonId: string;
   activeYear: number;
-  /** Every column of the table, as this admin has them arranged. */
-  columnSwitches: ColumnSwitch[];
 };
 
 function PageHeader({
@@ -155,7 +154,6 @@ function PageHeader({
   seasons,
   defaultSeasonId,
   activeYear,
-  columnSwitches,
 }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
@@ -166,7 +164,6 @@ function PageHeader({
         <p className="mt-1 text-sm text-muted-foreground">{finding}</p>
       </div>
       <div className="flex items-center gap-2">
-        <ColumnSettingsButton switches={columnSwitches} />
         <ExportButton />
         <CreateMemberButton
           licenseCatalog={catalog}

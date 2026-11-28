@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Columns3 } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -40,9 +40,7 @@ export function ColumnSettingsButton({ switches }: Props) {
   function toggle(id: string) {
     setDraft((columns) =>
       columns.map((column) =>
-        column.id === id
-          ? { ...column, isVisible: !column.isVisible }
-          : column,
+        column.id === id ? { ...column, isVisible: !column.isVisible } : column,
       ),
     );
   }
@@ -68,21 +66,27 @@ export function ColumnSettingsButton({ switches }: Props) {
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button variant="outline">
-          <Columns3 aria-hidden="true" />
-          Columnas
+        <Button variant="outline" size="icon" aria-label="Configurar columnas">
+          <Settings2 className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <ColumnSwitchList
-          switches={draft}
-          onToggle={toggle}
-          onMove={(id, offset) =>
-            setDraft((columns) => moveColumn(columns, id, offset))
-          }
-        />
+        <div className="max-h-80 overflow-y-auto">
+          <ColumnSwitchList
+            switches={draft}
+            onToggle={toggle}
+            onMove={(id, offset) =>
+              setDraft((columns) => moveColumn(columns, id, offset))
+            }
+          />
+        </div>
         <div className="mt-3 flex justify-between border-t pt-3">
-          <Button variant="ghost" size="sm" onClick={reset} disabled={isPending}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={reset}
+            disabled={isPending}
+          >
             Restablecer
           </Button>
           <Button size="sm" onClick={save} disabled={isPending}>
