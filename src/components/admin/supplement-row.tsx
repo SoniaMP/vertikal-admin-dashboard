@@ -1,8 +1,8 @@
 "use client";
 
 import { StatusPill } from "./status-pill";
-import { cn } from "@/lib/utils";
 import { retiredRowClass } from "@/helpers/retired-row-class";
+import { CatalogEntryBox } from "./catalog-entry-box";
 import { PriceReadout } from "./price-readout";
 import { SupplementActions } from "./supplement-actions";
 import { SupplementOfferLine } from "./supplement-offer-line";
@@ -47,11 +47,9 @@ export function SupplementRow({
   const seasonPrice = supplement.prices[0]?.price;
 
   return (
-    <div
-      className={cn(
-        "rounded-md border px-3 py-2 text-sm",
-        retiredRowClass(supplement.active),
-      )}
+    <CatalogEntryBox
+      kind="supplement"
+      className={retiredRowClass(supplement.active)}
     >
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-3">
@@ -74,6 +72,6 @@ export function SupplementRow({
         blocker={offer.blocker}
         offeredTypes={offer.offeredTypes}
       />
-    </div>
+    </CatalogEntryBox>
   );
 }

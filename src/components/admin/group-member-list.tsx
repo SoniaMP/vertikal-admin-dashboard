@@ -42,7 +42,9 @@ export function GroupMemberList({
   const [isAddOpen, setIsAddOpen] = useState(false);
 
   return (
-    <div className="mt-2 border-t pt-2">
+    // A rail down the left rather than a rule across the top: the members sit
+    // under the group's label, and the indent is what says they belong to it.
+    <div className="mt-2 border-l-2 pl-3">
       <div className="divide-y">
         {supplements.map((supplement) => (
           <GroupMemberRow

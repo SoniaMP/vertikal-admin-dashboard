@@ -4,7 +4,7 @@ import { buildAdminSellabilityLookups } from "@/helpers/admin-sellability-lookup
 import { groupBlockReason } from "@/helpers/group-block-reason";
 import { selectOfferedTypes } from "@/helpers/offered-license-types";
 import { retiredRowClass } from "@/helpers/retired-row-class";
-import { cn } from "@/lib/utils";
+import { CatalogEntryBox } from "./catalog-entry-box";
 import { PriceReadout } from "./price-readout";
 import { GroupMemberList } from "./group-member-list";
 import { StatusPill } from "./status-pill";
@@ -38,12 +38,7 @@ export function SupplementGroupRow({
   const seasonPrice = group.groupPrices[0]?.price;
 
   return (
-    <div
-      className={cn(
-        "rounded-md border px-3 py-2 text-sm",
-        retiredRowClass(group.active),
-      )}
-    >
+    <CatalogEntryBox kind="group" className={retiredRowClass(group.active)}>
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="truncate font-medium">{group.name}</span>
@@ -73,6 +68,6 @@ export function SupplementGroupRow({
         licenseTypes={licenseTypes}
         seasonId={seasonId}
       />
-    </div>
+    </CatalogEntryBox>
   );
 }
