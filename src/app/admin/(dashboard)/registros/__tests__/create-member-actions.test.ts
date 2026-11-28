@@ -159,7 +159,7 @@ describe("createMemberWithMembership", () => {
     );
 
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/ya tiene una membresía/);
+    expect(result.error).toMatch(/El DNI 12345678A ya tiene una membresía/);
   });
 
   it("prices the membership in the season the form chose, not today's", async () => {

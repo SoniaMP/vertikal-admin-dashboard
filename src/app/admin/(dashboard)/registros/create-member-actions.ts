@@ -147,7 +147,10 @@ export async function createMemberWithMembership(
     if (isUniqueConstraintError(error)) {
       return {
         success: false,
-        error: `Este socio ya tiene una membresía en la temporada ${season.year}. Búscalo en el listado y edítala en lugar de crear otra.`,
+        // The document is spelled out: the dialog has a search box and a DNI
+        // field, and seeing which one was submitted is what tells the admin
+        // they changed the wrong one.
+        error: `El DNI ${personalData.dni} ya tiene una membresía en la temporada ${season.year}.`,
       };
     }
     console.error("Manual membership creation failed", error);

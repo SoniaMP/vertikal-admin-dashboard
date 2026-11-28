@@ -21,8 +21,6 @@ export type DniSearchResult = {
   categoryId: string;
   /** The season those three ids belong to; they mean nothing outside it. */
   licenseSeasonId: string;
-  /** Every season this person is already enrolled in, to head off a clash. */
-  memberships: { id: string; seasonId: string }[];
 } | null;
 
 export async function searchByDni(dni: string): Promise<DniSearchResult> {
@@ -40,7 +38,13 @@ export async function searchByDni(dni: string): Promise<DniSearchResult> {
     include: {
       memberships: {
         orderBy: { createdAt: "desc" },
-        select: { id: true, seasonId: true, typeId: true, subtypeId: true, categoryId: true },
+        take: 1,
+        select: {
+          seasonId: true,
+          typeId: true,
+          subtypeId: true,
+          categoryId: true,
+        },
       },
     },
   });
@@ -64,9 +68,5 @@ export async function searchByDni(dni: string): Promise<DniSearchResult> {
     subtypeId: lastMembership?.subtypeId ?? "",
     categoryId: lastMembership?.categoryId ?? "",
     licenseSeasonId: lastMembership?.seasonId ?? "",
-    memberships: member.memberships.map((membership) => ({
-      id: membership.id,
-      seasonId: membership.seasonId,
-    })),
   };
 }

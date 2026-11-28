@@ -47,7 +47,6 @@ const FOUND_MEMBER = {
   subtypeId: "sub-1",
   categoryId: "cat-1",
   licenseSeasonId: "s-2026",
-  memberships: [{ id: "ms-1", seasonId: "s-2026" }],
 };
 
 function renderDialog() {
@@ -65,12 +64,9 @@ function renderDialog() {
 }
 
 async function searchFoundMember() {
-  fireEvent.change(screen.getByPlaceholderText("Buscar por DNI..."), {
-    target: { value: "48328127K" },
-  });
-  fireEvent.keyDown(screen.getByPlaceholderText("Buscar por DNI..."), {
-    key: "Enter",
-  });
+  const search = screen.getByLabelText("Buscar un socio ya registrado");
+  fireEvent.change(search, { target: { value: "48328127K" } });
+  fireEvent.keyDown(search, { key: "Enter" });
 }
 
 describe("CreateMemberDialog", () => {
@@ -79,46 +75,10 @@ describe("CreateMemberDialog", () => {
     mockSearchByDni.mockResolvedValue(FOUND_MEMBER);
   });
 
-  // The clash used to surface only on submit, and the admin would then change
-  // the DNI in the search box — not in the form — and meet it again.
-  it("warns before submitting when the season already has that member", async () => {
-    renderDialog();
-    await searchFoundMember();
-
-    await waitFor(() =>
-      expect(screen.getByText(/ya tiene una membresía/)).toBeTruthy(),
-    );
-    expect(
-      screen.getByRole("button", { name: "Crear miembro" }),
-    ).toHaveProperty("disabled", true);
-    expect(screen.getByRole("link", { name: /abre la que ya tiene/ })).toBeTruthy();
-  });
-
-  // Reported from the panel: after the warning, changing the document left
-  // the warning up and the button dead, so the enrolment could never be made.
-  it("drops the warning once another document is typed", async () => {
-    renderDialog();
-    await searchFoundMember();
-    await waitFor(() =>
-      expect(screen.getByText(/ya tiene una membresía/)).toBeTruthy(),
-    );
-
-    fireEvent.change(screen.getByLabelText("DNI"), {
-      target: { value: "77665544D" },
-    });
-
-    expect(screen.queryByText(/ya tiene una membresía/)).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Crear miembro" }),
-    ).toHaveProperty("disabled", false);
-  });
-
-  it("says nothing and stays submittable for a member with no clash", async () => {
-    mockSearchByDni.mockResolvedValue({
-      ...FOUND_MEMBER,
-      memberships: [{ id: "ms-9", seasonId: "s-2029" }],
-      licenseSeasonId: "s-2029",
-    });
+  // The clash is the server's call, on submit. The dialog used to warn as
+  // soon as the search found someone and disable the button, which left the
+  // form dead once the admin typed a different document.
+  it("never blocks the submit, whoever the search found", async () => {
     renderDialog();
     await searchFoundMember();
 
@@ -127,6 +87,27 @@ describe("CreateMemberDialog", () => {
     expect(
       screen.getByRole("button", { name: "Crear miembro" }),
     ).toHaveProperty("disabled", false);
+  });
+
+  it("shows what the server answered when the enrolment is refused", async () => {
+    mockCreate.mockResolvedValue({
+      success: false,
+      error: "El DNI 48328127K ya tiene una membresía en la temporada 2026.",
+    });
+    renderDialog();
+    await searchFoundMember();
+    await waitFor(() => expect(screen.getByDisplayValue("Sonia")).toBeTruthy());
+
+    // Submitted on the form, not on the button: the handler reads the fields
+    // off `currentTarget`, which on the button is not a form at all.
+    const form = screen
+      .getByRole("button", { name: "Crear miembro" })
+      .closest("form") as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await waitFor(() =>
+      expect(screen.getByText(/El DNI 48328127K ya tiene/)).toBeTruthy(),
+    );
   });
 
   it("offers to enrol when no season has prices", () => {

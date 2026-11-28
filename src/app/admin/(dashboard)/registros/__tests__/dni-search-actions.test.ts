@@ -53,14 +53,6 @@ describe("searchByDni", () => {
     );
   });
 
-  it("reports the seasons the member is already enrolled in", async () => {
-    const { searchByDni } = await import("../dni-search-actions");
-
-    const result = await searchByDni("48328127K");
-
-    expect(result?.memberships).toEqual([{ id: "ms-1", seasonId: "s-2026" }]);
-  });
-
   it("names the season the prefilled license belongs to", async () => {
     const { searchByDni } = await import("../dni-search-actions");
 

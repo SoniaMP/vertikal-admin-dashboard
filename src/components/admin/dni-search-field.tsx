@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   searchByDni,
   type DniSearchResult,
@@ -30,9 +31,12 @@ export function DniSearchField({ onFound }: Props) {
   }
 
   return (
-    <div className="flex gap-2">
+    <div className="space-y-1">
+      <Label htmlFor="dni-search">Buscar un socio ya registrado</Label>
+      <div className="flex gap-2">
       <Input
-        placeholder="Buscar por DNI..."
+        id="dni-search"
+        placeholder="DNI del socio a buscar..."
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -51,6 +55,7 @@ export function DniSearchField({ onFound }: Props) {
       >
         <Search className="h-4 w-4" />
       </Button>
+      </div>
     </div>
   );
 }
