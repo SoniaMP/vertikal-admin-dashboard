@@ -22,6 +22,14 @@ const TONE_STYLES = {
   },
 } as const;
 
+/**
+ * TEMPORARY — back to `true` when the club takes renewals again (next season).
+ * This season every member comes in as a new alta, and whoever clicks
+ * "Renovación" out of habit lands in the wrong flow. The option itself stays
+ * below, only hidden.
+ */
+const IS_RENEWAL_VISIBLE = false;
+
 const OPTIONS = [
   {
     href: "/registro/alta",
@@ -40,9 +48,14 @@ const OPTIONS = [
 ] as const;
 
 export function RegistrationEntry() {
+  const options = OPTIONS.filter(
+    (option) => IS_RENEWAL_VISIBLE || option.title !== "Renovación",
+  );
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {OPTIONS.map(({ href, icon: Icon, title, description, tone }) => {
+    // A lone card in a two-column grid would sit at half width, off-centre.
+    <div className={`grid gap-4 ${options.length > 1 ? "sm:grid-cols-2" : ""}`}>
+      {options.map(({ href, icon: Icon, title, description, tone }) => {
         const style = TONE_STYLES[tone];
 
         return (

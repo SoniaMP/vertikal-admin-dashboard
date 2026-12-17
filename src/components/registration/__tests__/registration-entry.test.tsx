@@ -8,24 +8,26 @@ function optionByName(name: string): HTMLElement {
 }
 
 describe("RegistrationEntry", () => {
-  it("offers the two ways in, each to its own flow", () => {
+  it("offers the alta, the only way in this season", () => {
     render(<RegistrationEntry />);
 
     expect(optionByName("Alta nueva").getAttribute("href")).toBe(
       "/registro/alta",
     );
-    expect(optionByName("Renovación").getAttribute("href")).toBe(
-      "/registro/renovacion",
-    );
   });
 
-  it("gives the alta the filled block and the renovación the ground tone", () => {
+  it("hides the renovación while the club takes no renewals", () => {
+    render(<RegistrationEntry />);
+
+    expect(screen.queryByText("Renovación")).toBeNull();
+  });
+
+  it("gives the alta the filled block", () => {
     render(<RegistrationEntry />);
 
     expect(optionByName("Alta nueva").className).toContain(
       "bg-[var(--primary)]",
     );
-    expect(optionByName("Renovación").className).toContain("bg-[var(--ground)]");
   });
 
   it("keeps the focus ring visible on the filled block", () => {
@@ -41,7 +43,7 @@ describe("RegistrationEntry", () => {
     const { container } = render(<RegistrationEntry />);
 
     const icons = container.querySelectorAll("svg");
-    expect(icons).toHaveLength(2);
+    expect(icons).toHaveLength(1);
     icons.forEach((icon) => {
       expect(icon.getAttribute("aria-hidden")).toBe("true");
     });
